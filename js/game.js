@@ -86,9 +86,18 @@ const addBattleLog = (message) => {
   battleLogEl.prepend(li);
 };
 
+const updateStats = () => {
+  const total = state.botShots.flat().filter(Boolean).length;
+  const hits = 11 - state.botHp;
+  const accuracy = total === 0 ? 0 : Math.round((hits / total) * 100);
+  document.querySelector('#total-shots').textContent = total;
+  document.querySelector('#accuracy').textContent = `${accuracy}%`;
+};
+
 const updateScoreboard = () => {
   playerHpEl.textContent = state.playerHp;
   botHpEl.textContent = state.botHp;
+  updateStats();
 };
 
 const showGameOverModal = (isPlayerWin) => {
