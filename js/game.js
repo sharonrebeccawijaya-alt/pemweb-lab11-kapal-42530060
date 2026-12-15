@@ -76,3 +76,143 @@ const placeShipsRandomly = (matrix, boardEl, revealShips) => {
     }
   });
 };
+let botTimer;
+
+const addBattleLog = (message) => {
+  const li = document.createElement('li');
+  const time = new Date().toLocaleTimeString('id-ID');
+  // textContent mencegah XSS
+  li.textContent = `[${time}] ${message}`;
+  battleLogEl.prepend(li);
+};
+
+const updateScoreboard = () => {
+  playerHpEl.textContent = state.playerHp;
+  botHpEl.textContent = state.botHp;
+};
+
+const showGameOverModal = (isPlayerWin) => {
+  state.isGameOver = true;
+  const titleEl = document.querySelector('#modal-title');
+  const msgEl = document.querySelector('#modal-message');
+
+  titleEl.textContent = isPlayerWin ? 'KEMENANGAN ARMADA!' : 'ARMADA ANDA TENGGELAM!';
+  msgEl.textContent = isPlayerWin
+    ? 'Selamat Komandan! Seluruh kapal Bot AI berhasil dihancurkan.'
+    : 'Bot AI berhasil menenggelamkan seluruh kapal Anda. Coba strategi lain!';
+
+  resultModalEl.classList.remove('hidden');
+};
+
+const renderAttackEffect = (cellEl, isHit) => {
+  const effectImg = document.createElement('img');
+  effectImg.src = isHit ? 'assets/images/explosion.png' : 'assets/images/splash.png';
+  effectImg.alt = isHit ? 'Ledakan' : 'Meleset';
+
+  cellEl.classList.add(isHit ? 'cell-hit' : 'cell-miss');
+  cellEl.replaceChildren(effectImg);
+};
+
+// Giliran Bot AI
+const executeBotTurn = () => {
+  if (state.isGameOver) return;
+
+  const availableTargets = [];
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      if (!state.playerShots[r][c]) availableTargets.push({ r, c });
+    }
+  }
+
+  const pick = availableTargets[Math.floor(Math.random() * availableTargets.length)];
+  state.playerShots[pick.r][pick.c] = true;
+
+  const targetCell = boardPlayerEl.querySelector(
+    `[data-row="${pick.r}"][data-col="${pick.c}"]`
+  );
+  const shipData = state.playerMatrix[pick.r][pick.c];
+
+  if (shipData) {
+    state.playerHp--;
+    renderAttackEffect(targetCell, true);
+    addBattleLog(`BOT MENEMBAK (${pick.r + 1}, ${pick.c + 1}) -> HIT! ${shipData.shipName} terkena!`);
+  } else {
+    renderAttackEffect(targetCell, false);
+    addBattleLog(`BOT MENEMBAK (${pick.r + 1}, ${pick.c + 1}) -> Meleset ke laut.`);
+  }
+
+  updateScoreboard();
+
+  if (state.playerHp <= 0) {
+    showGameOverModal(false);
+  } else {
+    state.isPlayerTurn = true;
+    turnStatusEl.textContent = 'Giliran Anda: Klik Radar Musuh!';
+  }
+};
+
+// Event Delegation: 1 listener untuk 64 petak
+boardBotEl.addEventListener('click', (event) => {
+  if (!state.isPlayerTurn || state.isGameOver) return;
+
+  const cell = event.target.closest('.cell');
+  if (!cell) return;
+
+  const r = Number(cell.dataset.row);
+  const c = Number(cell.dataset.col);
+
+  if (state.botShots[r][c]) return;
+
+  state.botShots[r][c] = true;
+  state.isPlayerTurn = false;
+
+  const targetShip = state.botMatrix[r][c];
+  if (targetShip) {
+    state.botHp--;
+    renderAttackEffect(cell, true);
+    addBattleLog(`ANDA MENEMBAK (${r + 1}, ${c + 1}) -> HIT! Mengenai kapal musuh!`);
+  } else {
+    renderAttackEffect(cell, false);
+    addBattleLog(`ANDA MENEMBAK (${r + 1}, ${c + 1}) -> Meleset.`);
+  }
+
+  updateScoreboard();
+
+  if (state.botHp <= 0) {
+    showGameOverModal(true);
+    return;
+  }
+
+  turnStatusEl.textContent = 'Bot AI sedang membidik koordinat...';
+  botTimer = setTimeout(executeBotTurn, 700);
+});
+
+const initGame = () => {
+  clearTimeout(botTimer);
+  state = {
+    playerMatrix: createEmptyMatrix(),
+    botMatrix: createEmptyMatrix(),
+    playerShots: createEmptyMatrix(),
+    botShots: createEmptyMatrix(),
+    playerHp: 11,
+    botHp: 11,
+    isPlayerTurn: true,
+    isGameOver: false
+  };
+
+  resultModalEl.classList.add('hidden');
+  battleLogEl.replaceChildren();
+  turnStatusEl.textContent = 'Giliran Anda: Klik Radar Musuh!';
+
+  renderOceanGrid(boardPlayerEl, 'player');
+  renderOceanGrid(boardBotEl, 'bot');
+  placeShipsRandomly(state.playerMatrix, boardPlayerEl, true);
+  placeShipsRandomly(state.botMatrix, boardBotEl, false);
+  updateScoreboard();
+  addBattleLog('Pertempuran dimulai! Bidik koordinat pada Radar Musuh.');
+};
+
+document.querySelector('#btn-reset').addEventListener('click', initGame);
+document.querySelector('#btn-play-again').addEventListener('click', initGame);
+
+initGame();
