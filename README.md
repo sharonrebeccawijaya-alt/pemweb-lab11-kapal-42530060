@@ -12,6 +12,6 @@ Panel statistik akurasi real-time.
 ## Kredit Aset
 | File | Sumber URL |
 |---|---|
-| ship-player.png | (isi URL) |
-| explosion.png | (isi URL) |
-| splash.png | (isi URL) |
+| ship-player.png | (https://kenney.nl/assets/pirate-pack#inline-download) |
+| explosion.png | (https://opengameart.org/sites/default/files/explosion_11.png) |
+| splash.png | (https://opengameart.org/sites/default/files/splash.zip) |
